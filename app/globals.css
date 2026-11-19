@@ -1,31 +1,41 @@
 @import "tailwindcss";
 
+/* Paste into app/globals.css, after `@import "tailwindcss";`.
+   Shell palette: deep leaf-green rail, cool light work surface, one lime "pick" colour
+   that only ever means "you are here / this is selected". */
+@theme {
+  --color-ground: oklch(0.973 0.006 150);
+  --color-surface: oklch(1 0 0);
+  --color-line: oklch(0.91 0.01 150);
+  --color-ink: oklch(0.25 0.025 155);
+  --color-ink-muted: oklch(0.47 0.025 155);
+
+  --color-shell: oklch(0.26 0.04 165);
+  --color-shell-raised: oklch(0.32 0.045 165);
+  --color-shell-line: oklch(0.38 0.045 165);
+  --color-shell-ink: oklch(0.95 0.012 150);
+  --color-shell-muted: oklch(0.77 0.035 160);
+
+  --color-pick: oklch(0.89 0.13 135);
+  --color-accent: oklch(0.5 0.12 155);
+}
+
 :root {
-  --canvas: #f4f6f9;
-  --ink: #121826;
-  --ink-2: #344054;
-  --mute: #5d6678;
-  --line: #e3e7ee;
-  --acc: #2347d9;
-  --acc-soft: #e6ebfc;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  color-scheme: light;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-ground);
+  color: var(--color-ink);
+  font-variant-numeric: tabular-nums; /* aligned figures in every table and total */
+}
+
+::selection {
+  background: var(--color-pick);
+  color: var(--color-shell);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
 }

@@ -2,163 +2,213 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
-import {
-  Activity, Boxes, ChevronDown, ClipboardList, Factory, Landmark,
-  LayoutDashboard, Leaf, Settings, ShoppingCart, type LucideIcon,
-} from "lucide-react";
+import { useEffect, useId, useRef, useState } from "react";
+import { Check, ChevronDown, ChevronsUpDown, Sprout, X } from "lucide-react";
+import { isActive, isChildActive, navSections, type NavItem } from "@/lib/nav";
 
-type Item = { label: string; href: string; icon: LucideIcon; kbd?: string };
+// 44px minimum touch target (min-h-11) on every row: this is used with a finger.
+const row =
+  "flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-[15px] font-medium touch-manipulation " +
+  "outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-pick " +
+  "focus-visible:ring-offset-2 focus-visible:ring-offset-shell";
+const idle = "text-shell-ink/85 hover:bg-shell-raised active:bg-shell-line";
+const current = "bg-pick text-shell";
 
-const workspace: Item[] = [
-  { label: "Dashboard", href: "/", icon: LayoutDashboard },
-  { label: "Point of sale", href: "/pos", icon: ShoppingCart, kbd: "F2" },
-];
+const stores = [{ id: "main", name: "Main Store", place: "Batangas" }];
 
-const manageTop: Item[] = [
-  { label: "Inventory", href: "/inventory", icon: Boxes },
-  { label: "Production", href: "/production", icon: Factory },
-  { label: "Farm", href: "/farm", icon: Leaf },
-  { label: "Purchasing", href: "/purchasing", icon: ClipboardList },
-];
+type SidebarProps = { onNavigate?: () => void; onClose?: () => void };
 
-const finance = {
-  label: "Finance",
-  base: "/finance",
-  icon: Landmark,
-  children: [
-    { label: "Transactions", href: "/finance/transactions" },
-    { label: "Expenses", href: "/finance/expenses" },
-    { label: "Reports", href: "/finance/reports" },
-  ],
-};
-
-const manageBottom: Item[] = [
-  { label: "Sales & reports", href: "/reports", icon: Activity },
-  { label: "Settings & users", href: "/settings", icon: Settings },
-];
-
-const ring = "outline-offset-2 focus-visible:outline-2 focus-visible:outline-(--acc)";
-const row = `flex h-11 w-full items-center gap-3 rounded-lg px-3 text-sm ${ring}`;
-
-export default function Sidebar() {
+export default function Sidebar({ onNavigate, onClose }: SidebarProps) {
   const pathname = usePathname();
-  const [financeOpen, setFinanceOpen] = useState(pathname.startsWith(finance.base));
 
-  const isActive = (href: string) =>
-    href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(href + "/");
+  return (
+    <div className="flex h-full flex-col bg-shell text-shell-ink">
+      <header className="flex flex-col gap-3 px-4 pb-3 pt-4">
+        <div className="flex items-center gap-3">
+          <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-pick text-shell">
+            <Sprout className="size-5" strokeWidth={2} aria-hidden />
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2">
+              <span className="truncate text-[15px] font-semibold leading-5">QDC Stations</span>
+              <span className="rounded bg-shell-raised px-1.5 py-0.5 text-[11px] font-semibold text-shell-muted">
+                ERP
+              </span>
+            </div>
+            <p className="truncate text-xs text-shell-muted">Farm &amp; store operations</p>
+          </div>
+          {onClose && (
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close navigation"
+              className="grid size-11 shrink-0 place-items-center rounded-lg text-shell-muted outline-none transition-colors duration-150 hover:bg-shell-raised active:bg-shell-line focus-visible:ring-2 focus-visible:ring-pick"
+            >
+              <X className="size-5" strokeWidth={1.75} aria-hidden />
+            </button>
+          )}
+        </div>
+        <StoreSwitcher />
+      </header>
 
-  const financeActive = isActive(finance.base);
-  const FinanceIcon = finance.icon;
-
-  const renderLink = ({ label, href, icon: Icon, kbd }: Item) => {
-    const active = isActive(href);
-    return (
-      <Link
-        key={href}
-        href={href}
-        aria-current={active ? "page" : undefined}
-        className={`${row} ${
-          active
-            ? "bg-(--acc-soft) font-semibold text-(--acc)"
-            : "text-(--ink-2) hover:bg-(--canvas)"
-        }`}
+      <nav
+        aria-label="Primary"
+        className="flex-1 overflow-y-auto px-3 pb-6 [scrollbar-color:var(--color-shell-line)_transparent] scrollbar-width:thin"
       >
-        <Icon className="h-4.5 w-4.5 shrink-0" aria-hidden />
-        <span className="flex-1">{label}</span>
-        {kbd && (
-          <kbd className="rounded-md border border-(--line) bg-white px-1.5 py-0.5 font-sans text-[11px] text-(--mute)">
-            {kbd}
-          </kbd>
-        )}
-      </Link>
-    );
-  };
+        {navSections.map((section) => (
+          <div key={section.label} className="mt-5 first:mt-2">
+            <p className="px-3 pb-2 text-xs font-semibold text-shell-muted">{section.label}</p>
+            <ul className="flex flex-col gap-1">
+              {section.items.map((item) => (
+                <li key={item.href}>
+                  {item.children ? (
+                    <NavGroup item={item} pathname={pathname} onNavigate={onNavigate} />
+                  ) : (
+                    <Link
+                      href={item.href}
+                      onClick={onNavigate}
+                      aria-current={isActive(pathname, item.href) ? "page" : undefined}
+                      className={`${row} ${isActive(pathname, item.href) ? current : idle}`}
+                    >
+                      <item.icon className="size-5 shrink-0" strokeWidth={1.75} aria-hidden />
+                      <span className="truncate">{item.label}</span>
+                    </Link>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </nav>
+    </div>
+  );
+}
 
-  const renderFinance = () => (
-    <div key="finance">
+function NavGroup({
+  item,
+  pathname,
+  onNavigate,
+}: {
+  item: NavItem;
+  pathname: string;
+  onNavigate?: () => void;
+}) {
+  const panelId = useId();
+  const inside = isActive(pathname, item.href);
+  // null = follow the route (open while you are inside); a tap overrides it.
+  const [manual, setManual] = useState<boolean | null>(null);
+  const open = manual ?? inside;
+
+  return (
+    <>
       <button
         type="button"
-        onClick={() => setFinanceOpen((o) => !o)}
-        aria-expanded={financeOpen}
-        aria-controls="finance-submenu"
-        className={`${row} hover:bg-(--canvas) ${
-          financeActive ? "font-semibold text-(--acc)" : "text-(--ink-2)"
-        }`}
+        aria-expanded={open}
+        aria-controls={panelId}
+        onClick={() => setManual(!open)}
+        className={`${row} justify-between ${inside ? "bg-shell-raised text-white" : idle}`}
       >
-        <FinanceIcon className="h-4.5 w-4.5 shrink-0" aria-hidden />
-        <span className="flex-1 text-left">{finance.label}</span>
+        <span className="flex min-w-0 items-center gap-3">
+          <item.icon className="size-5 shrink-0" strokeWidth={1.75} aria-hidden />
+          <span className="truncate">{item.label}</span>
+        </span>
         <ChevronDown
-          className={`h-4 w-4 text-(--mute) transition-transform ${financeOpen ? "rotate-180" : ""}`}
+          className={`size-4 shrink-0 text-shell-muted transition-transform duration-200 ease-out motion-reduce:transition-none ${
+            open ? "rotate-180" : ""
+          }`}
+          strokeWidth={2}
           aria-hidden
         />
       </button>
 
-      {financeOpen && (
-        <div
-          id="finance-submenu"
-          className="ml-6.75 mt-1 flex flex-col gap-0.5 border-l border-(--line) pl-4"
-        >
-          {finance.children.map((c) => {
-            const active = isActive(c.href);
+      <div
+        id={panelId}
+        inert={!open}
+        className={`grid transition-[grid-template-rows] duration-200 ease-out motion-reduce:transition-none ${
+          open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
+        }`}
+      >
+        <ul className="flex min-h-0 flex-col gap-1 overflow-hidden pt-1">
+          {item.children!.map((child) => {
+            const active = isChildActive(pathname, item, child);
             return (
-              <Link
-                key={c.href}
-                href={c.href}
-                aria-current={active ? "page" : undefined}
-                className={`block rounded-md py-1.5 text-sm ${ring} ${
-                  active
-                    ? "font-semibold text-(--acc)"
-                    : "text-(--mute) hover:text-(--ink)"
-                }`}
-              >
-                {c.label}
-              </Link>
+              <li key={child.href}>
+                <Link
+                  href={child.href}
+                  onClick={onNavigate}
+                  aria-current={active ? "page" : undefined}
+                  className={`${row} pl-11 focus-visible:ring-inset ${active ? current : idle}`}
+                >
+                  <span className="truncate">{child.label}</span>
+                </Link>
+              </li>
             );
           })}
-        </div>
-      )}
-    </div>
+        </ul>
+      </div>
+    </>
   );
+}
 
-  const sectionTitle = (title: string) => (
-    <p className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-wider text-(--mute)">
-      {title}
-    </p>
-  );
+function StoreSwitcher() {
+  const [open, setOpen] = useState(false);
+  const [storeId, setStoreId] = useState(stores[0].id);
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const store = stores.find((s) => s.id === storeId) ?? stores[0];
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointer = (e: PointerEvent) => {
+      if (!wrapRef.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointer);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onPointer);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
 
   return (
-    <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col gap-5 overflow-y-auto border-r border-(--line) bg-white p-3 lg:flex">
-      {/* brand */}
-      <Link href="/" className={`flex items-center gap-3 rounded-lg px-1 pt-1 ${ring}`}>
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-(--acc) text-white">
-          <Leaf className="h-5 w-5" aria-hidden />
-        </span>
+    <div ref={wrapRef} className="relative">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-haspopup="true"
+        onClick={() => setOpen((o) => !o)}
+        className="flex min-h-12 w-full items-center gap-3 rounded-lg bg-shell-raised px-3 text-left outline-none transition-colors duration-150 hover:bg-shell-line active:bg-shell-line focus-visible:ring-2 focus-visible:ring-pick"
+      >
         <span className="min-w-0 flex-1">
-          <span className="block text-[15px] font-semibold leading-tight text-(--ink)">QDC Stations</span>
-          <span className="block truncate text-xs text-(--mute)">Farm &amp; store operations</span>
+          <span className="block truncate text-sm font-semibold leading-5">{store.name}</span>
+          <span className="block truncate text-xs text-shell-muted">{store.place}</span>
         </span>
-        <span className="rounded-md border border-(--line) px-1.5 py-0.5 text-[10px] font-medium text-(--mute)">
-          ERP
-        </span>
-      </Link>
+        <ChevronsUpDown className="size-4 shrink-0 text-shell-muted" strokeWidth={2} aria-hidden />
+      </button>
 
-
-      <nav aria-label="Main" className="flex flex-col gap-6 mt-6">
-        <div>
-          {sectionTitle("Workspace")}
-          <div className="flex flex-col gap-1">{workspace.map(renderLink)}</div>
-        </div>
-
-        <div>
-          {sectionTitle("Manage")}
-          <div className="flex flex-col gap-1">
-            {manageTop.map(renderLink)}
-            {renderFinance()}
-            {manageBottom.map(renderLink)}
-          </div>
-        </div>
-      </nav>
-    </aside>
+      {open && (
+        <ul className="absolute inset-x-0 top-full z-10 mt-2 rounded-lg border border-shell-line bg-shell-raised p-1 shadow-[0_8px_24px_-6px_rgb(0_0_0/0.35)]">
+          {stores.map((s) => (
+            <li key={s.id}>
+              <button
+                type="button"
+                onClick={() => {
+                  setStoreId(s.id);
+                  setOpen(false);
+                }}
+                className="flex min-h-11 w-full items-center gap-3 rounded-md px-3 text-left text-sm outline-none transition-colors duration-150 hover:bg-shell-line focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-pick"
+              >
+                <span className="min-w-0 flex-1 truncate">
+                  {s.name} <span className="text-shell-muted">· {s.place}</span>
+                </span>
+                {s.id === storeId && <Check className="size-4 shrink-0" strokeWidth={2} aria-hidden />}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }

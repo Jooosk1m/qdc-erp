@@ -1,35 +1,68 @@
-import { Bell, Search } from "lucide-react";
+"use client";
 
-export default function TopBar() {
+import { Fragment, useSyncExternalStore, type ReactNode, type RefObject } from "react";
+import { usePathname } from "next/navigation";
+import { ChevronRight, Menu } from "lucide-react";
+import { titleFor } from "@/lib/nav";
+
+const dateFormat = new Intl.DateTimeFormat("en-PH", {
+  weekday: "short",
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+});
+const noopSubscribe = () => () => {};
+
+type TopbarProps = {
+  onMenuClick: () => void;
+  menuRef?: RefObject<HTMLButtonElement | null>;
+  /** Page-level actions (e.g. "New sale") render on the right. */
+  children?: ReactNode;
+};
+
+export default function Topbar({ onMenuClick, menuRef, children }: TopbarProps) {
+  const pathname = usePathname();
+  const { title, parent } = titleFor(pathname);
+  // Empty on the server, real date on the client: no hydration mismatch.
+  const today = useSyncExternalStore(noopSubscribe, () => dateFormat.format(new Date()), () => "");
+  const trail = parent ? [parent, title] : [title];
+
   return (
-    <header className="sticky top-0 z-10 flex h-16 items-center gap-3 border-b border-(--line) bg-(--canvas)/90 px-4 backdrop-blur sm:px-6">
-      <label className="relative w-full max-w-70">
-        <span className="sr-only">Search</span>
-        <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-(--mute)" aria-hidden />
-        <input
-          type="search"
-          placeholder="Search anything..."
-          className="h-10 w-full rounded-full border border-(--line) bg-white pl-10 pr-14 text-sm placeholder:text-(--mute) outline-offset-2 focus-visible:outline-2 focus-visible:outline-(--acc)"
-        />
-        <kbd className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md border border-(--line) bg-(--canvas) px-1.5 py-0.5 text-[11px] text-(--mute)">
-          ⌘ K
-        </kbd>
-      </label>
+    <header className="sticky top-0 z-30 flex h-16 items-center gap-2 border-b border-line bg-surface px-3 md:px-6">
+      <button
+        ref={menuRef}
+        type="button"
+        onClick={onMenuClick}
+        aria-label="Open navigation"
+        className="grid size-11 shrink-0 place-items-center rounded-lg text-ink outline-none transition-colors duration-150 hover:bg-ground active:bg-line focus-visible:ring-2 focus-visible:ring-accent lg:hidden"
+      >
+        <Menu className="size-5" strokeWidth={1.75} aria-hidden />
+      </button>
 
-      <div className="ml-auto flex items-center gap-2">
-        <button
-          aria-label="Notifications, 3 new"
-          className="relative grid h-10 w-10 place-items-center rounded-full border border-(--line) bg-white outline-offset-2 hover:bg-(--canvas) focus-visible:outline-2 focus-visible:outline-(--acc)"
-        >
-          <Bell className="h-4.5 w-4.5" aria-hidden />
-          <span className="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-[#e5484d] ring-2 ring-white" />
-        </button>
-        <button
-          aria-label="Account menu"
-          className="grid h-10 w-10 place-items-center rounded-full bg-(--acc) text-sm font-medium text-white outline-offset-2 focus-visible:outline-2 focus-visible:outline-(--acc)"
-        >
-          AV
-        </button>
+      <nav aria-label="Breadcrumb" className="min-w-0 flex-1">
+        <ol className="flex min-w-0 items-center gap-1.5 text-lg font-semibold leading-6">
+          {trail.map((label, i) => {
+            const last = i === trail.length - 1;
+            return (
+              <Fragment key={label}>
+                {i > 0 && (
+                  <ChevronRight className="size-4 shrink-0 text-ink-muted" strokeWidth={2} aria-hidden />
+                )}
+                <li
+                  aria-current={last ? "page" : undefined}
+                  className={`truncate ${last ? "text-ink" : "text-ink-muted font-medium"}`}
+                >
+                  {label}
+                </li>
+              </Fragment>
+            );
+          })}
+        </ol>
+      </nav>
+
+      <div className="flex shrink-0 items-center gap-3">
+        <span className="hidden min-w-38 text-right text-sm text-ink-muted md:block">{today}</span>
+        {children}
       </div>
     </header>
   );
