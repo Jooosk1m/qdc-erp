@@ -3,13 +3,16 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Sidebar from "./Sidebar";
 import Topbar from "./Topbar";
+import { navFor } from "@/lib/nav";
+import type { AuthUser } from "@/lib/api";
 
 /**
  * Structure, not decoration:
  *  - lg and up (tablet landscape and desktop): fixed 16rem rail.
  *  - below lg (tablet portrait, phones): rail becomes an off-canvas drawer.
  */
-export default function AppShell({ children }: { children: ReactNode }) {
+export default function AppShell({ children, user }: { children: ReactNode; user: AuthUser }) {
+  const sections = navFor(user.role);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const drawerRef = useRef<HTMLElement>(null);
   const menuRef = useRef<HTMLButtonElement>(null);
@@ -47,7 +50,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
 
       {/* Fixed rail, tablet landscape and up */}
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 lg:block">
-        <Sidebar />
+        <Sidebar user={user} sections={sections} />
       </aside>
 
       {/* Drawer, below lg */}
@@ -69,7 +72,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
           drawerOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
-        <Sidebar onNavigate={close} onClose={close} />
+        <Sidebar user={user} sections={sections} onNavigate={close} onClose={close} />
       </aside>
 
       <div className="lg:pl-64">

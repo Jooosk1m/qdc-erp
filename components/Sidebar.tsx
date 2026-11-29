@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useEffect, useId, useRef, useState } from "react";
-import { Check, ChevronDown, ChevronsUpDown, Sprout, X } from "lucide-react";
-import { isActive, isChildActive, navSections, type NavItem } from "@/lib/nav";
+import { usePathname, useRouter } from "next/navigation";
+import { useId, useState } from "react";
+import { ChevronDown, LogOut, Sprout, X } from "lucide-react";
+import { isActive, isChildActive, roleLabel, type NavItem, type NavSection } from "@/lib/nav";
+import type { AuthUser } from "@/lib/api";
 
 // 44px minimum touch target (min-h-11) on every row: this is used with a finger.
 const row =
@@ -14,11 +15,14 @@ const row =
 const idle = "text-shell-ink/85 hover:bg-shell-raised active:bg-shell-line";
 const current = "bg-pick text-shell";
 
-const stores = [{ id: "main", name: "Main Store", place: "Batangas" }];
+type SidebarProps = {
+  user: AuthUser;
+  sections: NavSection[];
+  onNavigate?: () => void;
+  onClose?: () => void;
+};
 
-type SidebarProps = { onNavigate?: () => void; onClose?: () => void };
-
-export default function Sidebar({ onNavigate, onClose }: SidebarProps) {
+export default function Sidebar({ user, sections, onNavigate, onClose }: SidebarProps) {
   const pathname = usePathname();
 
   return (
@@ -30,12 +34,12 @@ export default function Sidebar({ onNavigate, onClose }: SidebarProps) {
           </span>
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2">
-              <span className="truncate text-[15px] font-semibold leading-5">QDC Stations</span>
+              <span className="truncate text-[15px] font-semibold leading-5">CADIACI</span>
               <span className="rounded bg-shell-raised px-1.5 py-0.5 text-[11px] font-semibold text-shell-muted">
                 ERP
               </span>
             </div>
-            <p className="truncate text-xs text-shell-muted">Farm &amp; store operations</p>
+            <p className="truncate text-xs text-shell-muted">Agri-training center</p>
           </div>
           {onClose && (
             <button
@@ -48,14 +52,13 @@ export default function Sidebar({ onNavigate, onClose }: SidebarProps) {
             </button>
           )}
         </div>
-        <StoreSwitcher />
       </header>
 
       <nav
         aria-label="Primary"
         className="flex-1 overflow-y-auto px-3 pb-6 [scrollbar-color:var(--color-shell-line)_transparent] scrollbar-width:thin"
       >
-        {navSections.map((section) => (
+        {sections.map((section) => (
           <div key={section.label} className="mt-5 first:mt-2">
             <p className="px-3 pb-2 text-xs font-semibold text-shell-muted">{section.label}</p>
             <ul className="flex flex-col gap-1">
@@ -80,6 +83,8 @@ export default function Sidebar({ onNavigate, onClose }: SidebarProps) {
           </div>
         ))}
       </nav>
+
+      <UserCard user={user} />
     </div>
   );
 }
@@ -150,65 +155,35 @@ function NavGroup({
   );
 }
 
-function StoreSwitcher() {
-  const [open, setOpen] = useState(false);
-  const [storeId, setStoreId] = useState(stores[0].id);
-  const wrapRef = useRef<HTMLDivElement>(null);
-  const store = stores.find((s) => s.id === storeId) ?? stores[0];
+function UserCard({ user }: { user: AuthUser }) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
 
-  useEffect(() => {
-    if (!open) return;
-    const onPointer = (e: PointerEvent) => {
-      if (!wrapRef.current?.contains(e.target as Node)) setOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
-    };
-    document.addEventListener("pointerdown", onPointer);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("pointerdown", onPointer);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [open]);
+  async function signOut() {
+    setBusy(true);
+    try {
+      await fetch("/api/auth/logout", { method: "POST" });
+    } finally {
+      router.replace("/login");
+      router.refresh();
+    }
+  }
 
   return (
-    <div ref={wrapRef} className="relative">
+    <footer className="flex items-center gap-3 border-t border-shell-line px-4 py-3">
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-sm font-semibold leading-5">{user.fullName}</p>
+        <p className="truncate text-xs text-shell-muted">{roleLabel[user.role]}</p>
+      </div>
       <button
         type="button"
-        aria-expanded={open}
-        aria-haspopup="true"
-        onClick={() => setOpen((o) => !o)}
-        className="flex min-h-12 w-full items-center gap-3 rounded-lg bg-shell-raised px-3 text-left outline-none transition-colors duration-150 hover:bg-shell-line active:bg-shell-line focus-visible:ring-2 focus-visible:ring-pick"
+        onClick={signOut}
+        disabled={busy}
+        aria-label="Sign out"
+        className="grid size-11 shrink-0 place-items-center rounded-lg text-shell-muted outline-none transition-colors duration-150 hover:bg-shell-raised active:bg-shell-line focus-visible:ring-2 focus-visible:ring-pick disabled:opacity-60"
       >
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-semibold leading-5">{store.name}</span>
-          <span className="block truncate text-xs text-shell-muted">{store.place}</span>
-        </span>
-        <ChevronsUpDown className="size-4 shrink-0 text-shell-muted" strokeWidth={2} aria-hidden />
+        <LogOut className="size-5" strokeWidth={1.75} aria-hidden />
       </button>
-
-      {open && (
-        <ul className="absolute inset-x-0 top-full z-10 mt-2 rounded-lg border border-shell-line bg-shell-raised p-1 shadow-[0_8px_24px_-6px_rgb(0_0_0/0.35)]">
-          {stores.map((s) => (
-            <li key={s.id}>
-              <button
-                type="button"
-                onClick={() => {
-                  setStoreId(s.id);
-                  setOpen(false);
-                }}
-                className="flex min-h-11 w-full items-center gap-3 rounded-md px-3 text-left text-sm outline-none transition-colors duration-150 hover:bg-shell-line focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-pick"
-              >
-                <span className="min-w-0 flex-1 truncate">
-                  {s.name} <span className="text-shell-muted">· {s.place}</span>
-                </span>
-                {s.id === storeId && <Check className="size-4 shrink-0" strokeWidth={2} aria-hidden />}
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
+    </footer>
   );
 }

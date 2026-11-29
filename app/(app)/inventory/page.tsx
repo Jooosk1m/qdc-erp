@@ -1,11 +1,16 @@
+import { Suspense } from "react";
+import { redirect } from "next/navigation";
+import { getCurrentUser } from "@/lib/current-user";
+import StockTable from "./StockTable";
 
-
-export default function InventoryPage() {
-    return (
-        <div className="flex flex-col gap-4">
-            <h1 className="text-2xl font-semibold">Inventory</h1>
-            <p className="text-(--ink-2)">Manage your products and stock levels.</p>
-            {/* Add more inventory management components here */}
-        </div>
-    );
+export default async function Page() {
+  const user = await getCurrentUser();
+  if (!user) redirect("/login");
+  // Stock is for staff roles (the API enforces this too).
+  if (!["STOREKEEPER", "FINANCE", "PRESIDENT", "ADMIN"].includes(user.role)) redirect("/");
+  return (
+    <Suspense fallback={<p className="text-ink-muted">Loading…</p>}>
+      <StockTable canAdjust={user.role === "STOREKEEPER" || user.role === "ADMIN"} />
+    </Suspense>
+  );
 }

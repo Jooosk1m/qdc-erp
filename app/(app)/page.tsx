@@ -1,118 +1,85 @@
+"use client";
+
 import Link from "next/link";
-import type { ReactNode } from "react";
-import { Boxes, Factory, Tractor, Wallet, type LucideIcon } from "lucide-react";
+import { useLoad } from "@/lib/client";
+import { ErrorNote, StatusBadge } from "@/components/ui";
 
-// Sample data: replace with Prisma queries.
-const summary = [
-  { label: "Sales today", value: "₱48,250", note: "₱41,900 yesterday" },
-  { label: "Items below reorder level", value: "7", note: "2 are out of stock" },
-  { label: "Farm tasks due this week", value: "12", note: "4 are due today" },
-  { label: "Payables due in 7 days", value: "₱126,400", note: "3 supplier invoices" },
-];
+type Summary = {
+  role: string;
+  requisitionsByStatus: Record<string, number>;
+  openReplenishmentRequests?: number;
+  openPurchaseOrders?: number;
+  lowStockCount?: number;
+};
 
-const attention: {
-  icon: LucideIcon;
-  text: string;
-  action: string;
-  href: string;
-}[] = [
-  { icon: Boxes, text: "Layer feed (50 kg sack) is down to 6 sacks", action: "Reorder", href: "/purchasing" },
-  { icon: Tractor, text: "Banana block B is ready to harvest on Monday", action: "Open farm", href: "/farm" },
-  { icon: Factory, text: "Batch 114 finishes packing today", action: "View batch", href: "/production" },
-  { icon: Wallet, text: "Lipa Agri Supply invoice is due Nov 24", action: "Pay invoice", href: "/finance/payables" },
-];
+const STATUSES = ["DRAFT", "SUBMITTED", "RETURNED", "APPROVED", "PENDING", "READY_TO_ISSUE", "CLOSED", "CANCELLED"];
+// Statuses that wait on this role.
+const ACTION: Record<string, string[]> = {
+  REQUESTOR: ["DRAFT", "RETURNED"],
+  DEPT_HEAD: ["SUBMITTED"],
+  STOREKEEPER: ["APPROVED", "PENDING", "READY_TO_ISSUE"],
+};
 
-const recentSales = [
-  { time: "9:42 AM", detail: "Eggs (3 trays), rice 25 kg", amount: "₱2,140" },
-  { time: "9:15 AM", detail: "Native chicken ×2", amount: "₱1,300" },
-  { time: "8:50 AM", detail: "Banana (lakatan) 15 kg", amount: "₱900" },
-  { time: "8:20 AM", detail: "Feed, layer 50 kg ×4", amount: "₱6,000" },
-];
+export default function Dashboard() {
+  const { data, error } = useLoad<Summary>("/api/dashboard");
+  if (error) return <ErrorNote>{error}</ErrorNote>;
+  if (!data) return <p className="text-ink-muted">Loading…</p>;
 
-function Panel({
-  title,
-  href,
-  linkLabel,
-  children,
-}: {
-  title: string;
-  href: string;
-  linkLabel: string;
-  children: ReactNode;
-}) {
+  const todo = ACTION[data.role] ?? [];
+  const todoCount = todo.reduce((n, s) => n + (data.requisitionsByStatus[s] ?? 0), 0);
+  const extras = [
+    ["Open replenishment requests", data.openReplenishmentRequests, "/purchasing/replenishment"],
+    ["Open purchase orders", data.openPurchaseOrders, "/purchasing/purchase-orders"],
+    ["Items at or below reorder point", data.lowStockCount, "/inventory?low=1"],
+  ].filter((e): e is [string, number, string] => e[1] !== undefined);
+
   return (
-    <section className="rounded-lg border border-line bg-surface">
-      <header className="flex items-center justify-between border-b border-line px-4 py-3">
-        <h2 className="text-sm font-semibold">{title}</h2>
-        <Link href={href} className="text-sm text-lake underline-offset-2 hover:underline">
-          {linkLabel}
-        </Link>
-      </header>
-      {children}
-    </section>
-  );
-}
+    <div className="flex flex-col gap-6">
+      {todoCount > 0 && (
+        <p className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          {todoCount} requisition{todoCount === 1 ? "" : "s"} waiting for your action.
+        </p>
+      )}
 
-export default function DashboardPage() {
-  return (
-    <div className="space-y-6">
-      {/* Summary: one bordered band, cells divided by hairlines */}
-      <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line lg:grid-cols-4">
-        {summary.map((s) => (
-          <div key={s.label} className="bg-surface p-4">
-            <dt className="text-sm text-muted">{s.label}</dt>
-            <dd className="mt-1 text-2xl font-semibold tabular-nums">{s.value}</dd>
-            <p className="mt-1 text-xs text-muted">{s.note}</p>
-          </div>
-        ))}
-      </dl>
+      <section aria-label="Requisitions by status">
+        <h2 className="mb-3 text-sm font-semibold text-ink-muted">Requisitions</h2>
+        <ul className="grid grid-cols-2 gap-3 md:grid-cols-4">
+          {STATUSES.map((s) => {
+            const n = data.requisitionsByStatus[s] ?? 0;
+            const hot = n > 0 && todo.includes(s);
+            return (
+              <li key={s}>
+                <Link
+                  href={`/requisitions?status=${s}`}
+                  className={`flex min-h-24 flex-col justify-between rounded-xl border bg-surface p-4 outline-none transition-colors hover:bg-ground focus-visible:ring-2 focus-visible:ring-accent ${hot ? "border-amber-400" : "border-line"}`}
+                >
+                  <StatusBadge status={s} />
+                  <span className="text-2xl font-semibold">{n}</span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
 
-      <div className="grid gap-6 lg:grid-cols-5">
-        <div className="lg:col-span-3">
-          <Panel title="Needs attention" href="/inventory" linkLabel="See all alerts">
-            <ul className="divide-y divide-line">
-              {attention.map(({ icon: Icon, text, action, href }) => (
-                <li key={text} className="flex items-center gap-3 px-4 py-3">
-                  <Icon className="size-4.5 shrink-0 text-muted" aria-hidden />
-                  <span className="flex-1 text-sm">{text}</span>
-                  <Link
-                    href={href}
-                    className="shrink-0 rounded-md border border-line px-3 py-1 text-sm hover:bg-field"
-                  >
-                    {action}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </Panel>
-        </div>
-
-        <div className="lg:col-span-2">
-          <Panel title="Recent sales" href="/reports" linkLabel="Open reports">
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <caption className="sr-only">Sales recorded today at Main Store</caption>
-                <thead className="sr-only">
-                  <tr>
-                    <th scope="col">Time</th>
-                    <th scope="col">Items</th>
-                    <th scope="col">Amount</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-line">
-                  {recentSales.map((r) => (
-                    <tr key={r.time}>
-                      <td className="px-4 py-3 whitespace-nowrap text-muted tabular-nums">{r.time}</td>
-                      <td className="py-3">{r.detail}</td>
-                      <td className="px-4 py-3 text-right font-medium tabular-nums">{r.amount}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </Panel>
-        </div>
-      </div>
+      {extras.length > 0 && (
+        <section aria-label="Purchasing and stock">
+          <h2 className="mb-3 text-sm font-semibold text-ink-muted">Purchasing and stock</h2>
+          <ul className="grid grid-cols-1 gap-3 md:grid-cols-3">
+            {extras.map(([name, n, href]) => (
+              <li key={name}>
+                <Link
+                  href={href}
+                  className="flex min-h-24 flex-col justify-between rounded-xl border border-line bg-surface p-4 outline-none transition-colors hover:bg-ground focus-visible:ring-2 focus-visible:ring-accent"
+                >
+                  <span className="text-sm text-ink-muted">{name}</span>
+                  <span className="text-2xl font-semibold">{n}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
   );
 }

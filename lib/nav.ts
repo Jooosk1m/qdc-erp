@@ -1,14 +1,13 @@
 import {
-  BarChart3,
   Boxes,
-  Factory,
+  ClipboardList,
   LayoutDashboard,
+  PackageCheck,
   Settings,
   ShoppingCart,
-  Tractor,
-  Wallet,
   type LucideIcon,
 } from "lucide-react";
+import type { RoleName } from "@/lib/api";
 
 export type NavChild = { label: string; href: string };
 
@@ -17,40 +16,56 @@ export type NavItem = {
   href: string;
   icon: LucideIcon;
   children?: NavChild[];
+  /** Roles that see this item. Omit = everyone. (Hiding a link is NOT security; the API checks roles.) */
+  roles?: RoleName[];
 };
 
 export type NavSection = { label: string; items: NavItem[] };
+
+const STAFF: RoleName[] = ["STOREKEEPER", "FINANCE", "PRESIDENT", "ADMIN"];
+
+export const roleLabel: Record<RoleName, string> = {
+  REQUESTOR: "Requestor",
+  DEPT_HEAD: "Department head",
+  STOREKEEPER: "Storekeeper",
+  FINANCE: "Finance",
+  PRESIDENT: "President",
+  ADMIN: "Administrator",
+};
 
 export const navSections: NavSection[] = [
   {
     label: "Workspace",
     items: [
       { label: "Dashboard", href: "/", icon: LayoutDashboard },
-      { label: "Inventory", href: "/inventory", icon: Boxes },
-      { label: "Production", href: "/production", icon: Factory },
-      { label: "Farm", href: "/farm", icon: Tractor },
+      { label: "Requisitions", href: "/requisitions", icon: ClipboardList, roles: ["REQUESTOR", "DEPT_HEAD", "STOREKEEPER", "ADMIN"] },
+      { label: "Inventory", href: "/inventory", icon: Boxes, roles: STAFF },
+      { label: "Receiving", href: "/receiving", icon: PackageCheck, roles: ["STOREKEEPER", "ADMIN"] },
     ],
   },
   {
     label: "Manage",
     items: [
-      { label: "Purchasing", href: "/purchasing", icon: ShoppingCart },
       {
-        label: "Finance",
-        href: "/finance",
-        icon: Wallet,
-        // Sub-pages are placeholders: create app/(app)/finance/<name>/page.tsx for each.
+        label: "Purchasing",
+        href: "/purchasing",
+        icon: ShoppingCart,
+        roles: STAFF,
         children: [
-          { label: "Expenses", href: "/finance/expenses" },
-          { label: "Reports", href: "/finance/reports" },
-          { label: "Transactions", href: "/finance/transactions" },
+          { label: "Replenishment", href: "/purchasing/replenishment" },
+          { label: "Purchase orders", href: "/purchasing/purchase-orders" },
         ],
       },
-      { label: "Sales & reports", href: "/reports", icon: BarChart3 },
-      { label: "Settings & users", href: "/settings", icon: Settings },
+      { label: "Settings", href: "/settings", icon: Settings, roles: ["ADMIN"] },
     ],
   },
 ];
+
+export function navFor(role: RoleName): NavSection[] {
+  return navSections
+    .map((s) => ({ ...s, items: s.items.filter((i) => !i.roles || i.roles.includes(role)) }))
+    .filter((s) => s.items.length > 0);
+}
 
 export function isActive(pathname: string, href: string) {
   if (href === "/") return pathname === "/";
@@ -58,7 +73,7 @@ export function isActive(pathname: string, href: string) {
 }
 
 export function isChildActive(pathname: string, parent: NavItem, child: NavChild) {
-  // "Overview" shares the parent's href, so it only matches exactly.
+  // A child that shares the parent's href only matches exactly.
   if (child.href === parent.href) return pathname === child.href;
   return isActive(pathname, child.href);
 }
@@ -73,5 +88,5 @@ export function titleFor(pathname: string): { title: string; parent?: string } {
       if (isActive(pathname, item.href)) return { title: item.label };
     }
   }
-  return { title: "QDC Stations" };
+  return { title: "CADIACI ERP" };
 }
