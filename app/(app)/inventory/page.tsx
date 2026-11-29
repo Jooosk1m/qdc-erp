@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/current-user";
-import StockTable from "./StockTable";
+import StockTable from "@/components/inventory/StockTable";
 
 export default async function Page() {
   const user = await getCurrentUser();

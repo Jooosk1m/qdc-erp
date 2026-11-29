@@ -1,6 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/current-user";
-import RequisitionDetail from "../RequisitionDetail";
+import RequisitionDetail from "@/components/requisitions/RequisitionDetail";
 
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   const user = await getCurrentUser();

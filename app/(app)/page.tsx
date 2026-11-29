@@ -26,7 +26,6 @@ export default function Dashboard() {
   if (!data) return <p className="text-ink-muted">Loading…</p>;
 
   const todo = ACTION[data.role] ?? [];
-  const todoCount = todo.reduce((n, s) => n + (data.requisitionsByStatus[s] ?? 0), 0);
   const extras = [
     ["Open replenishment requests", data.openReplenishmentRequests, "/purchasing/replenishment"],
     ["Open purchase orders", data.openPurchaseOrders, "/purchasing/purchase-orders"],
@@ -35,12 +34,6 @@ export default function Dashboard() {
 
   return (
     <div className="flex flex-col gap-6">
-      {todoCount > 0 && (
-        <p className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-          {todoCount} requisition{todoCount === 1 ? "" : "s"} waiting for your action.
-        </p>
-      )}
-
       <section aria-label="Requisitions by status">
         <h2 className="mb-3 text-sm font-semibold text-ink-muted">Requisitions</h2>
         <ul className="grid grid-cols-2 gap-3 md:grid-cols-4">
