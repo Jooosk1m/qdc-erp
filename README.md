@@ -1,36 +1,180 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Cadiaci ERP
+
+A web-based Enterprise Resource Planning (ERP) system built to manage business operations through a centralized platform.
+
+## Tech Stack
+
+- **Frontend:** Next.js 15+
+- **Language:** TypeScript
+- **Styling:** Tailwind CSS
+- **Database:** PostgreSQL
+- **ORM:** Prisma
+- **Package Manager:** npm
+
+---
+
+## Prerequisites
+
+Before installing the project, make sure you have the following installed:
+
+- [Node.js](https://nodejs.org/) (compatible with the project)
+- [PostgreSQL](https://www.postgresql.org/download/)
+- [Git](https://git-scm.com/)
+- [Visual Studio Code](https://code.visualstudio.com/) (recommended)
 
 ## Getting Started
 
-First, run the development server:
+### 1. Clone the Repository
+
+```bash
+git clone YOUR_GITHUB_REPOSITORY_URL
+```
+
+Navigate to the project directory:
+
+```bash
+cd your-project-name
+```
+
+### 2. Install Dependencies
+
+```bash
+npm install
+```
+
+### 3. Set Up PostgreSQL
+
+Make sure your PostgreSQL server is running.
+
+Create a new database:
+
+```sql
+CREATE DATABASE cadiaci_database;
+```
+
+You can create the database using either PostgreSQL Terminal (`psql`) or pgAdmin.
+
+### 4. Configure Environment Variables
+
+Create a `.env` file in the root directory of the project.
+
+Add the following configuration:
+
+```env
+DATABASE_URL="postgresql://postgres:YOUR_PASSWORD@localhost:5432/cadiaci_database?schema=public"
+```
+
+Replace `YOUR_PASSWORD` with your own PostgreSQL password.
+
+**Important:** Never commit or push your `.env` file to GitHub.
+
+### 5. Generate Prisma Client
+
+Run:
+
+```bash
+npx prisma generate
+```
+
+### 6. Apply Database Migrations
+
+Run:
+
+```bash
+npx prisma migrate deploy
+```
+
+This applies the existing Prisma migrations and creates the necessary database tables.
+
+**Note:** The `prisma/migrations` directory must be included in the repository.
+
+### 7. Start the Development Server
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open your browser and navigate to:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+http://localhost:3000
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+---
 
-## Learn More
+## Project Structure
 
-To learn more about Next.js, take a look at the following resources:
+```text
+cadiaci-erp/
+├── prisma/
+│   ├── migrations/
+│   └── schema.prisma
+├── public/
+├── src/
+├── .env.example
+├── .gitignore
+├── package.json
+├── package-lock.json
+└── README.md
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+*Your actual directory structure may vary depending on the project configuration.*
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Database Management
 
-## Deploy on Vercel
+### Open Prisma Studio
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+To visually inspect and manage database records:
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+npx prisma studio
+```
+
+### Create a New Migration
+
+When modifying the Prisma schema during development:
+
+```bash
+npx prisma migrate dev --name your_migration_name
+```
+
+### Regenerate Prisma Client
+
+```bash
+npx prisma generate
+```
+
+---
+
+## Development Workflow
+
+Each developer should use their own local PostgreSQL database.
+
+1. Pull the latest changes from GitHub.
+2. Install any new dependencies.
+3. Apply new database migrations.
+4. Start the development server.
+
+```bash
+git pull origin main
+npm install
+npx prisma migrate deploy
+npx prisma generate
+npm run dev
+```
+
+## Important Notes
+
+- Never push `.env` files or database credentials to GitHub.
+- Always commit Prisma migration files.
+- Each developer should configure their own PostgreSQL connection.
+- Do not use `prisma migrate reset` on databases containing important data.
+- Back up your database before performing destructive operations.
+
+---
+
+## Contributors
+
+Developed and maintained by the Cadiaci ERP development team.
+
+## License
+
+Private project. All rights reserved.
