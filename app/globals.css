@@ -14,8 +14,20 @@ html { scroll-padding-top: 5rem; }
 .page-title { font-family: Georgia, serif; line-height: 1.12; letter-spacing: -.035em; }
 .skip-link { position:fixed; z-index:70; inset: .5rem auto auto .5rem; transform:translateY(-160%); background:var(--color-surface); padding:.75rem; }
 .skip-link:focus { transform:none; }
-.shell-body { margin-inline:auto; max-width:88rem; padding:1.5rem clamp(1rem,3vw,3rem) 4rem; }
+.shell-body { position:relative; isolation:isolate; margin-inline:auto; max-width:88rem; padding:1.5rem clamp(1rem,3vw,3rem) 4rem; }
+.shell-watermark::before { content:""; position:fixed; z-index:-1; pointer-events:none; right:clamp(1rem,5vw,5rem); bottom:clamp(1rem,5vh,4rem); width:clamp(14rem,32vw,31rem); aspect-ratio:1; background:url("/cadiaci_logo.png") center / contain no-repeat; opacity:.045; }
 .shell-body:has(.purchasing-list, .receiving-view) { max-width:none; }
+.shell-sidebar,.shell-workspace { transition:width 220ms ease, margin-left 220ms ease; }
+.shell-sidebar-content { transition:padding 220ms ease; }
+.shell-sidebar-content .sidebar-label { max-width:12rem; transition:max-width 220ms ease,opacity 180ms ease; }
+.shell-sidebar-toggle { background:var(--color-shell-raised); color:var(--color-shell-ink); }
+.shell-sidebar-toggle:hover { background:var(--color-pick); color:var(--color-shell); }
+.shell-top .shell-sidebar-toggle { background:transparent; border:1px solid var(--color-line); color:var(--color-shell); }
+.shell-top .shell-sidebar-toggle:hover { background:var(--color-sage); }
+.shell-sidebar-content.is-collapsed .sidebar-label { max-width:0; overflow:hidden; opacity:0; white-space:nowrap; transition:max-width 180ms ease,opacity 120ms ease; }
+.shell-sidebar-content.is-collapsed .rail-link { justify-content:center; gap:0; padding-inline:.5rem; }
+.shell-sidebar-content.is-collapsed nav > div { margin-bottom:1rem; }
+.shell-sidebar-content.is-collapsed .rail-sub { display:none; }
 .rail { background:var(--color-shell); color:var(--color-shell-ink); }
 .rail-link { min-height:44px; display:flex; align-items:center; gap:.75rem; padding:.55rem .75rem; border-radius:.375rem; font-size:.95rem; }
 .rail-link:hover { background:var(--color-shell-raised); }
@@ -47,6 +59,7 @@ dialog::backdrop { background:rgb(30 38 27 / .47); }
   @media (max-width:48rem) { input:not([type=checkbox]),select,textarea { font-size:1rem !important; } }
 }
 @media (prefers-reduced-motion:reduce) { *,*::before,*::after { animation:none!important; transition:none!important; scroll-behavior:auto!important; } }
+@media (max-width:63.999rem) { .shell-sidebar,.shell-workspace { transition:none; } }
 @media print {
   @page { margin:14mm; }
   .shell-nav,.shell-top,.no-print,button,summary,.form-actions,[role=status] { display:none!important; }
