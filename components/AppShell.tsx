@@ -1,86 +1,42 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { usePathname } from "next/navigation";
+import dynamic from "next/dynamic";
+import { Menu, Search, X } from "lucide-react";
+import type { AuthUser } from "@/lib/api";
 import Sidebar from "./Sidebar";
 import Topbar from "./Topbar";
-import { navFor } from "@/lib/nav";
-import type { AuthUser } from "@/lib/api";
+import Breadcrumbs from "./Breadcrumbs";
+import Feedback from "./Feedback";
 
-/**
- * Structure, not decoration:
- *  - lg and up (tablet landscape and desktop): fixed 16rem rail.
- *  - below lg (tablet portrait, phones): rail becomes an off-canvas drawer.
- */
-export default function AppShell({ children, user }: { children: ReactNode; user: AuthUser }) {
-  const sections = navFor(user.role);
-  const [drawerOpen, setDrawerOpen] = useState(false);
-  const drawerRef = useRef<HTMLElement>(null);
-  const menuRef = useRef<HTMLButtonElement>(null);
-
-  // Escape closes, background stops scrolling, focus moves in and back out.
-  useEffect(() => {
-    if (!drawerOpen) return;
-    const menuButton = menuRef.current;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    drawerRef.current?.focus();
-
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setDrawerOpen(false);
-    };
-    window.addEventListener("keydown", onKey);
-
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener("keydown", onKey);
-      menuButton?.focus();
-    };
-  }, [drawerOpen]);
-
-  const close = () => setDrawerOpen(false);
-
-  return (
-    <div className="min-h-dvh bg-ground text-ink">
-      <a
-        href="#main"
-        className="sr-only rounded-lg bg-surface px-4 py-2 text-sm font-medium focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50"
-      >
-        Skip to content
-      </a>
-
-      {/* Fixed rail, tablet landscape and up */}
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 lg:block">
-        <Sidebar user={user} sections={sections} />
-      </aside>
-
-      {/* Drawer, below lg */}
-      <div
-        aria-hidden={!drawerOpen}
-        onClick={close}
-        className={`fixed inset-0 z-40 bg-black/45 transition-opacity duration-200 ease-out motion-reduce:transition-none lg:hidden ${
-          drawerOpen ? "opacity-100" : "pointer-events-none opacity-0"
-        }`}
-      />
-      <aside
-        ref={drawerRef}
-        tabIndex={-1}
-        role="dialog"
-        aria-modal="true"
-        aria-label="Navigation"
-        inert={!drawerOpen}
-        className={`fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] outline-none transition-transform duration-200 ease-out motion-reduce:transition-none lg:hidden ${
-          drawerOpen ? "translate-x-0" : "-translate-x-full"
-        }`}
-      >
-        <Sidebar user={user} sections={sections} onNavigate={close} onClose={close} />
-      </aside>
-
-      <div className="lg:pl-64">
-        <Topbar menuRef={menuRef} onMenuClick={() => setDrawerOpen(true)} />
-        <main id="main" className="mx-auto w-full max-w-350 px-4 py-6 md:px-8 md:py-8">
-          {children}
-        </main>
-      </div>
-    </div>
-  );
+const SearchWorkspace = dynamic(()=>import("./SearchWorkspace"));
+export default function AppShell({ children,user }:{ children:ReactNode; user:AuthUser }) {
+  const path=usePathname();
+  const drawer=useRef<HTMLDialogElement>(null);
+  const [search,setSearch]=useState(false);
+  useEffect(()=>{
+    const shortcut=(e:KeyboardEvent)=>{if ((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){
+      e.preventDefault(); if(!document.querySelector("dialog[open]")) setSearch(true);
+    }};
+    const wide=window.matchMedia("(min-width:64rem)");
+    const resize=()=>{if(wide.matches) drawer.current?.close();};
+    window.addEventListener("keydown",shortcut);wide.addEventListener("change",resize);
+    return ()=>{window.removeEventListener("keydown",shortcut);wide.removeEventListener("change",resize);};
+  },[]);
+  return <>
+    <a href="#main" className="skip-link">Skip to content</a>
+    <aside className="shell-nav rail fixed inset-y-0 left-0 hidden w-60 overflow-auto lg:block"><Sidebar role={user.role} path={path}/></aside>
+    <dialog ref={drawer} className="rail shell-nav fixed inset-y-0 left-0 m-0 h-dvh max-h-dvh w-72 max-w-[88vw] overflow-y-auto" aria-label="Workspace navigation">
+      <button className="absolute top-3 right-2 grid size-11 place-items-center" onClick={()=>drawer.current?.close()} aria-label="Close navigation"><X size={18}/></button>
+      <Sidebar role={user.role} path={path} close={()=>drawer.current?.close()}/>
+    </dialog>
+    <div className="shell-workspace lg:ml-60"><Topbar user={user}>
+      <button className="grid size-11 place-items-center lg:hidden" aria-label="Open navigation" onClick={()=>drawer.current?.showModal()}><Menu size={20}/></button>
+      <button onClick={()=>setSearch(true)} className="flex min-h-11 items-center gap-2 rounded-md px-2 text-sm text-ink-muted hover:bg-sage"><Search size={17}/>Search<span className="hidden rounded border border-line px-1.5 text-xs sm:inline">⌘ / Ctrl K</span></button>
+    </Topbar>
+    <main id="main" tabIndex={-1} className="shell-body"><Breadcrumbs path={path}/>{children}</main></div>
+    {search && <SearchWorkspace role={user.role} close={()=>setSearch(false)}/>}
+    <Feedback/>
+  </>;
 }

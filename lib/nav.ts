@@ -3,8 +3,8 @@ import {
   ClipboardList,
   LayoutDashboard,
   PackageCheck,
-  Settings,
   ShoppingCart,
+  Users,
   type LucideIcon,
 } from "lucide-react";
 import type { RoleName } from "@/lib/api";
@@ -44,7 +44,7 @@ export const navSections: NavSection[] = [
     ],
   },
   {
-    label: "Manage",
+    label: "Supply management",
     items: [
       {
         label: "Purchasing",
@@ -54,9 +54,13 @@ export const navSections: NavSection[] = [
         children: [
           { label: "Replenishment", href: "/purchasing/replenishment" },
           { label: "Purchase orders", href: "/purchasing/purchase-orders" },
+          { label: "Suppliers", href: "/purchasing/suppliers" },
         ],
       },
-      { label: "Settings", href: "/settings", icon: Settings, roles: ["ADMIN"] },
+    ],
+  },
+  { label: "Administration", items: [
+      { label: "Users", href: "/users", icon: Users, roles: ["ADMIN"] },
     ],
   },
 ];
@@ -70,23 +74,4 @@ export function navFor(role: RoleName): NavSection[] {
 export function isActive(pathname: string, href: string) {
   if (href === "/") return pathname === "/";
   return pathname === href || pathname.startsWith(href + "/");
-}
-
-export function isChildActive(pathname: string, parent: NavItem, child: NavChild) {
-  // A child that shares the parent's href only matches exactly.
-  if (child.href === parent.href) return pathname === child.href;
-  return isActive(pathname, child.href);
-}
-
-export function titleFor(pathname: string): { title: string; parent?: string } {
-  for (const section of navSections) {
-    for (const item of section.items) {
-      const child = item.children?.find(
-        (c) => c.href !== item.href && isChildActive(pathname, item, c),
-      );
-      if (child) return { title: child.label, parent: item.label };
-      if (isActive(pathname, item.href)) return { title: item.label };
-    }
-  }
-  return { title: "CADIACI ERP" };
 }

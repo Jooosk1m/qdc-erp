@@ -1,8 +1,12 @@
 "use client";
 
+import EntryForm from "../EntryForm";
+
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Printer } from "lucide-react";
+import { Printer } from "lucide-react";
+import Records from "../Records";
+import { ListSkeleton } from "../purchasing/shared";
 import { useAction, useLoad } from "@/lib/client";
 import { btnDanger, btnPrimary, btnSecondary, ErrorNote, fmtDate, fmtQty, input, StatusBadge } from "@/components/ui";
 import type { RoleName } from "@/lib/api";
@@ -39,9 +43,6 @@ type Detail = {
 
 const CANCELLABLE = ["DRAFT", "SUBMITTED", "APPROVED", "RETURNED", "PENDING", "READY_TO_ISSUE"];
 
-// hide the sidebar and top bar when printing
-const PRINT_CSS = `@media print { aside, header, nav, .no-print { display: none !important; } div.lg\\:pl-64 { padding-left: 0 !important; } }`;
-
 function Field({ name, children, wide }: { name: string; children: React.ReactNode; wide?: boolean }) {
   return (
     <div className={wide ? "md:col-span-2" : ""}>
@@ -57,8 +58,8 @@ export default function RequisitionDetail({ id, user }: { id: number; user: { id
   const [reason, setReason] = useState("");
   const { busy, error, run } = useAction(() => { setReturning(false); setReason(""); reload(); });
 
-  if (loadError) return <ErrorNote>{loadError}</ErrorNote>;
-  if (!r) return <p className="text-ink-muted">Loading…</p>;
+  if (loadError) return <ErrorNote retry={reload}>{loadError}</ErrorNote>;
+  if (!r) return <ListSkeleton/>;
 
   const role = user.role;
   const isOwner = role === "REQUESTOR" && r.requestedById === user.id;
@@ -77,16 +78,12 @@ export default function RequisitionDetail({ id, user }: { id: number; user: { id
 
   return (
     <div className="flex flex-col gap-6">
-      <style>{PRINT_CSS}</style>
 
-      <Link href="/requisitions" className="no-print inline-flex items-center gap-2 self-start text-sm text-ink-muted hover:text-ink">
-        <ArrowLeft className="size-4" aria-hidden /> All requisitions
-      </Link>
 
       <header className="flex flex-wrap items-start justify-between gap-4 border-b border-line pb-6">
         <div>
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-3xl font-semibold tracking-tight">{r.rfNumber}</h1>
+            <h1 className="page-title text-5xl">{r.rfNumber}</h1>
             <StatusBadge status={r.status} />
           </div>
           <p className="mt-1 text-sm text-ink-muted">Supply requisition · {r.department.name}</p>
@@ -110,7 +107,7 @@ export default function RequisitionDetail({ id, user }: { id: number; user: { id
       {error && <ErrorNote>{error}</ErrorNote>}
 
       {returning && canReview && (
-        <form
+        <EntryForm
           onSubmit={(e) => { e.preventDefault(); void run(`${base}/return`, { reason }); }}
           className="no-print flex flex-col gap-3 rounded-xl border border-line bg-surface p-4"
         >
@@ -119,7 +116,7 @@ export default function RequisitionDetail({ id, user }: { id: number; user: { id
             <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={2} maxLength={255} required className={`${input} mt-1 py-2`} />
           </label>
           <button type="submit" disabled={busy || !reason.trim()} className={`${btnPrimary} self-start`}>Return to requestor</button>
-        </form>
+        </EntryForm>
       )}
 
       {r.status === "RETURNED" && r.returnReason && (
@@ -141,33 +138,13 @@ export default function RequisitionDetail({ id, user }: { id: number; user: { id
           <h2 className="text-base font-semibold">Requested items</h2>
           <span className="text-sm text-ink-muted">{r.items.length} item{r.items.length === 1 ? "" : "s"}</span>
         </div>
-        <div className="overflow-x-auto rounded-xl border border-line bg-surface">
-          <table className="w-full min-w-136 text-left text-sm">
-            <thead className="border-b border-line bg-ground/60 text-ink-muted">
-              <tr>
-                <th className="px-4 py-3 font-medium">Item</th>
-                <th className="px-4 py-3 font-medium">Unit</th>
-                <th className="px-4 py-3 text-right font-medium">Requested</th>
-                <th className="px-4 py-3 text-right font-medium">Reserved</th>
-                <th className="px-4 py-3 text-right font-medium">Issued</th>
-              </tr>
-            </thead>
-            <tbody>
-              {r.items.map((i) => (
-                <tr key={i.id} className="border-b border-line last:border-0">
-                  <td className="px-4 py-4">
-                    <div className="font-medium">{i.item.name}</div>
-                    <div className="text-xs text-ink-muted">{i.item.sku}</div>
-                  </td>
-                  <td className="px-4 py-4 text-ink-muted">{i.item.unit.name}</td>
-                  <td className="px-4 py-4 text-right font-mono tabular-nums">{fmtQty(i.qtyRequested)}</td>
-                  <td className="px-4 py-4 text-right font-mono tabular-nums">{fmtQty(i.qtyReserved)}</td>
-                  <td className="px-4 py-4 text-right font-mono tabular-nums">{fmtQty(i.qtyIssued)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <Records rows={r.items} noun="requested item" defaultPageSize={Math.max(1,r.items.length)} columns={[
+          {name:"Item",value:i=>i.item.name, render:i=><><strong>{i.item.name}</strong><small className="block">{i.item.sku}</small></>},
+          {name:"Unit",value:i=>i.item.unit.name},
+          {name:"Requested",value:i=>Number(i.qtyRequested),render:i=>fmtQty(i.qtyRequested)},
+          {name:"Reserved",value:i=>Number(i.qtyReserved),render:i=>fmtQty(i.qtyReserved)},
+          {name:"Issued",value:i=>Number(i.qtyIssued),render:i=>fmtQty(i.qtyIssued)},
+        ]}/>
       </section>
 
       <section aria-label="Issuance slips">
@@ -210,7 +187,7 @@ export default function RequisitionDetail({ id, user }: { id: number; user: { id
                       Sign (received)
                     </button>
                   )}
-                  {isStore && <button disabled={busy} onClick={() => run(`/api/issuance-slips/${s.id}/void`)} className={btnDanger}>Void slip</button>}
+                  {isStore && <button disabled={busy} onClick={() => run(`/api/issuance-slips/${s.id}/void`,undefined,"Void this prepared slip? The stock reservation stays in place.")} className={btnDanger}>Void slip</button>}
                 </div>
               )}
             </div>

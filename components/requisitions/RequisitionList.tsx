@@ -2,20 +2,18 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
-import { ClipboardList, Plus } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Plus } from "lucide-react";
 import { useLoad } from "@/lib/client";
 import { btnPrimary, btnSecondary, ErrorNote, label } from "@/components/ui";
 import PageHeader from "@/components/PageHeader";
-import Pagination from "@/components/Pagination";
+import { EmptyState, ListSkeleton } from "../purchasing/shared";
 import type { RoleName } from "@/lib/api";
 import RequisitionFilters from "./RequisitionFilters";
 import RequisitionTable from "./RequisitionTable";
-import StatsStrip from "./StatsStrip";
-import StatusTabs from "./StatusTabs";
 import { inRange, type DateRange, type RequisitionRow } from "./types";
 
-const PAGE_SIZE = 10;
+
 
 // CSV cells that start with = + - @ can run as formulas in Excel, so they get a leading '
 function csvCell(v: string) {
@@ -39,12 +37,13 @@ function exportCsv(rows: RequisitionRow[]) {
 }
 
 export default function RequisitionList({ role }: { role: RoleName }) {
+  const router = useRouter();
   const status = useSearchParams().get("status") ?? "";
-  const { data, error } = useLoad<RequisitionRow[]>("/api/requisitions");
+  const { data, error,reload } = useLoad<RequisitionRow[]>("/api/requisitions");
   const [search, setSearch] = useState("");
   const [department, setDepartment] = useState("");
   const [range, setRange] = useState<DateRange>("all");
-  const [page, setPage] = useState(1);
+
   const [now] = useState(() => Date.now());
 
   const all = data ?? [];
@@ -59,64 +58,47 @@ export default function RequisitionList({ role }: { role: RoleName }) {
       inRange(r.createdAt, range, now) &&
       (!q || [r.rfNumber, r.purpose, r.requestedBy.fullName].some((v) => v.toLowerCase().includes(q))),
   );
-  const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  const safePage = Math.min(page, pageCount);
-  const visible = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
   const departments = [...new Set(all.map((r) => r.department.name))].sort();
   const filtering = !!(search || department || range !== "all" || status);
 
-  const on = <T,>(set: (v: T) => void) => (v: T) => { set(v); setPage(1); };
   function clearFilters() {
-    setSearch(""); setDepartment(""); setRange("all"); setPage(1);
+    setSearch(""); setDepartment(""); setRange("all");
   }
 
   return (
     <>
-      <PageHeader title="Requisitions" description="Manage supply requests from school and agriculture.">
+      <PageHeader title="Requisitions">
         {role === "REQUESTOR" && (
           <Link href="/requisitions/new" className={btnPrimary}><Plus className="size-4" aria-hidden /> New requisition</Link>
         )}
       </PageHeader>
 
-      <StatsStrip
-        stats={[
-          { label: "Total requisitions", value: all.length, note: "All requests" },
-          { label: "Awaiting approval", value: counts.SUBMITTED ?? 0, note: "Submitted for review" },
-          { label: "Ready to issue", value: counts.READY_TO_ISSUE ?? 0, note: "Supplies ready for collection" },
-          { label: "Closed", value: counts.CLOSED ?? 0, note: "Issued and received" },
-        ]}
-      />
-
-      <StatusTabs active={status} total={all.length} counts={counts} />
       <RequisitionFilters
-        search={search} onSearch={on(setSearch)}
-        departments={departments} department={department} onDepartment={on(setDepartment)}
-        range={range} onRange={on(setRange)}
+        status={status} counts={counts} total={all.length}
+        onStatus={(value) => {
+          router.push(value ? `/requisitions?status=${value}` : "/requisitions", { scroll: false });
+        }}
+        search={search} onSearch={setSearch}
+        departments={departments} department={department} onDepartment={setDepartment}
+        range={range} onRange={setRange}
         onExport={() => exportCsv(filtered)} exportDisabled={filtered.length === 0}
       />
 
-      {error && <ErrorNote>{error}</ErrorNote>}
-      {!data && !error && <p className="text-ink-muted">Loading…</p>}
+      {error && <ErrorNote retry={reload}>{error}</ErrorNote>}
+      {!data && !error && <ListSkeleton/>}
 
       {data && (
-        <div className="overflow-hidden rounded-xl border border-line bg-surface">
+        <div className="min-w-0">
           {filtered.length === 0 ? (
-            <div className="flex flex-col items-center gap-2 px-4 py-16 text-center">
-              <ClipboardList className="size-6 text-ink-muted" aria-hidden />
-              <p className="font-medium">{all.length === 0 ? "No requisitions yet." : "No requisitions here."}</p>
-              <p className="text-sm text-ink-muted">
-                {all.length === 0 && role === "REQUESTOR" ? "Create your first one." : "Try a different status or clear your filters."}
-              </p>
-              {filtering && (
-                status
-                  ? <Link href="/requisitions" onClick={clearFilters} className={`${btnSecondary} mt-2`}>Clear filters</Link>
-                  : <button onClick={clearFilters} className={`${btnSecondary} mt-2`}>Clear filters</button>
-              )}
-            </div>
+            <EmptyState>
+              <p>{all.length === 0 ? "No requisitions yet." : "No requisitions match these filters."}</p>
+              {filtering ? <Link href="/requisitions" onClick={clearFilters} className={btnSecondary}>Clear filters</Link>
+                : role === "REQUESTOR" ? <Link href="/requisitions/new" className={btnPrimary}>New requisition</Link>
+                : <button onClick={reload} className={btnSecondary}>Refresh requisitions</button>}
+            </EmptyState>
           ) : (
-            <RequisitionTable rows={visible} />
+            <RequisitionTable key={JSON.stringify([status,search,department,range])} rows={filtered} exportRows={exportCsv} />
           )}
-          <Pagination page={safePage} pageCount={pageCount} total={filtered.length} noun="requisition" onPage={setPage} />
         </div>
       )}
     </>

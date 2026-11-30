@@ -1,5 +1,7 @@
 "use client";
 
+import EntryForm from "../EntryForm";
+
 import { useState } from "react";
 import { api } from "@/lib/client";
 import { btnPrimary, btnSecondary, ErrorNote, fmtQty, input } from "@/components/ui";
@@ -31,7 +33,8 @@ export default function AdjustForm({
   const delta = mode === "add" ? amount : -amount;
   const after = Number(current?.onHand ?? 0) + delta;
   const showPreview = itemId && locationId && amount > 0;
-  const negative = showPreview && after < 0;
+  const available = Number(current?.available ?? 0);
+  const exceedsAvailable = showPreview && mode === "remove" && amount > available;
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -56,15 +59,15 @@ export default function AdjustForm({
 
   return (
     <Modal title="Adjust stock" onClose={onClose}>
-      <form onSubmit={submit} className="flex flex-col gap-4">
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <label className={label}>Item
+      <EntryForm onSubmit={submit} className="flex flex-col gap-4">
+        <div className="grid gap-4">
+          <label className={label}>Item (required)
             <select required value={itemId} onChange={(e) => setItemId(e.target.value)} className={input}>
               <option value="">Choose item…</option>
               {lookups.items.map((i) => <option key={i.id} value={i.id}>{i.name} ({i.unit.abbreviation})</option>)}
             </select>
           </label>
-          <label className={label}>Location
+          <label className={label}>Location (required)
             <select required value={locationId} onChange={(e) => setLocationId(e.target.value)} className={input}>
               <option value="">Choose location…</option>
               {lookups.locations.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
@@ -72,7 +75,7 @@ export default function AdjustForm({
           </label>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className="grid gap-4">
           <div className="flex flex-col gap-1.5">
             <span className="text-sm font-medium">Action</span>
             <div className="flex rounded-xl bg-ground p-1" role="group" aria-label="Action">
@@ -80,10 +83,10 @@ export default function AdjustForm({
               <button type="button" aria-pressed={mode === "remove"} onClick={() => setMode("remove")} className={seg(mode === "remove")}>Remove stock</button>
             </div>
           </div>
-          <label className={label}>Quantity
+          <label className={label}>Quantity (required)
             <div className="relative">
               <input
-                required type="number" inputMode="decimal" min="0" step="0.01" placeholder="0"
+                required type="number" inputMode="decimal" min="0.01" step="0.01" placeholder="0"
                 value={qty} onChange={(e) => setQty(e.target.value)} className={`${input} pr-14`}
               />
               {unit && <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm font-normal text-ink-muted">{unit}</span>}
@@ -92,35 +95,28 @@ export default function AdjustForm({
         </div>
 
         {showPreview && (
-          <p className={`rounded-lg px-3 py-2 text-sm ${negative ? "bg-red-50 text-red-800" : "bg-ground text-ink-muted"}`}>
-            {negative
-              ? `Not enough stock: only ${fmtQty(String(current?.onHand ?? 0))} ${unit} on hand.`
+          <p role="status" className={`rounded-lg px-3 py-2 text-sm ${exceedsAvailable ? "bg-red-50 text-red-800" : "bg-ground text-ink-muted"}`}>
+            {exceedsAvailable
+              ? `Only ${fmtQty(available)} ${unit} available to remove after reservations.`
               : `On hand: ${fmtQty(String(current?.onHand ?? 0))} → ${fmtQty(String(after))} ${unit}`}
           </p>
         )}
 
         <div className="flex flex-col gap-2">
-          <label className={label}>Reason
-            <input required maxLength={255} placeholder="Why is this changing?" value={reason} onChange={(e) => setReason(e.target.value)} className={input} />
+          <label className={label}>Reason (required)
+            <input required list="adjust-reasons" maxLength={255} placeholder="Why is this changing?" value={reason} onChange={(e) => setReason(e.target.value)} className={input} />
           </label>
-          <div className="flex flex-wrap gap-2">
-            {REASONS.map((r) => (
-              <button
-                key={r} type="button" onClick={() => setReason(r)}
-                className="h-9 rounded-full border border-line px-3 text-sm outline-none hover:bg-ground focus-visible:ring-2 focus-visible:ring-accent"
-              >
-                {r}
-              </button>
-            ))}
-          </div>
+          <datalist id="adjust-reasons">
+            {REASONS.map(r => <option key={r} value={r} />)}
+          </datalist>
         </div>
 
         {error && <ErrorNote>{error}</ErrorNote>}
         <div className="flex flex-wrap justify-end gap-3 border-t border-line pt-4">
-          <button type="button" onClick={onClose} className={btnSecondary}>Cancel</button>
-          <button type="submit" disabled={busy || !!negative} className={btnPrimary}>{busy ? "Saving…" : "Save adjustment"}</button>
+          <button data-discard type="button" onClick={onClose} className={btnSecondary}>Cancel</button>
+          <button type="submit" disabled={busy || !!exceedsAvailable} className={btnPrimary}>{busy ? "Saving…" : "Save adjustment"}</button>
         </div>
-      </form>
+      </EntryForm>
     </Modal>
   );
 }

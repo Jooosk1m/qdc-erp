@@ -4,9 +4,7 @@ import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Sprout } from "lucide-react";
 
-const field =
-  "min-h-11 w-full rounded-lg border border-line bg-surface px-3 text-[15px] outline-none " +
-  "focus-visible:ring-2 focus-visible:ring-accent";
+import { btnPrimary, input } from "@/components/ui";
 
 export default function LoginForm() {
   const router = useRouter();
@@ -39,39 +37,39 @@ export default function LoginForm() {
   }
 
   return (
-    <form onSubmit={onSubmit} className="w-full max-w-sm rounded-xl border border-line bg-surface p-6 shadow-sm">
-      <div className="mb-6 flex items-center gap-3">
-        <span className="grid size-10 place-items-center rounded-lg bg-shell text-shell-ink">
-          <Sprout className="size-5" aria-hidden />
-        </span>
+    <form onSubmit={onSubmit} className="w-full max-w-4xl overflow-hidden rounded-xl border border-line bg-surface shadow-sm md:grid md:grid-cols-[.85fr_1.15fr]">
+      <div className="flex flex-col justify-between gap-12 login-field p-7 text-white md:p-9">
+        <Sprout size={34} className="text-pick" aria-hidden />
         <div>
-          <h1 className="text-lg font-semibold leading-6">CADIACI ERP</h1>
-          <p className="text-sm text-ink-muted">Sign in to continue</p>
+          <p className="text-2xl font-semibold tracking-tight">CADIACI ERP</p>
+          <p className="mt-1 text-sm text-shell-muted">Agricultural training school</p>
         </div>
       </div>
+      <div className="p-7 md:p-12">
+        <h1 className="page-title mb-7 text-5xl">Sign in</h1>
+        <label className="mb-4 block text-sm font-medium">
+          Email
+          <input name="email" type="email" required autoComplete="username" autoFocus className={`${input} mt-1`} />
+        </label>
+        <label className="mb-4 block text-sm font-medium">
+          Password
+          <input name="password" type="password" required autoComplete="current-password" className={`${input} mt-1`} />
+        </label>
 
-      <label className="mb-4 block text-sm font-medium">
-        Email
-        <input name="email" type="email" required autoComplete="username" autoFocus className={`${field} mt-1`} />
-      </label>
-      <label className="mb-4 block text-sm font-medium">
-        Password
-        <input name="password" type="password" required autoComplete="current-password" className={`${field} mt-1`} />
-      </label>
+        {error && (
+          <p role="alert" className="mb-4 text-sm text-red-700">
+            {error}
+          </p>
+        )}
 
-      {error && (
-        <p role="alert" className="mb-4 text-sm text-red-700">
-          {error}
-        </p>
-      )}
-
-      <button
-        type="submit"
-        disabled={busy}
-        className="min-h-11 w-full rounded-lg bg-shell px-4 text-[15px] font-medium text-shell-ink outline-none transition-colors hover:bg-shell-raised focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 disabled:opacity-60"
-      >
-        {busy ? "Signing in…" : "Sign in"}
-      </button>
+        <button
+          type="submit"
+          disabled={busy}
+          className={`${btnPrimary} w-full`}
+        >
+          {busy ? "Signing in…" : "Sign in"}
+        </button>
+      </div>
     </form>
   );
 }

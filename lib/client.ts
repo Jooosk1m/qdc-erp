@@ -1,3 +1,4 @@
+import { confirmChange, notify } from "./feedback";
 import { useCallback, useEffect, useState } from "react";
 
 // fetch wrapper for client components. Throws Error(message) on any failure.
@@ -17,6 +18,7 @@ export async function api<T = unknown>(path: string, opts?: { method?: string; b
     const first = data?.issues?.[0];
     throw new Error(first ? `${data.error} ${first.path}: ${first.message}` : (data?.error ?? "Request failed."));
   }
+  if (opts?.method && opts.method !== "GET") notify(opts.method === "DELETE" ? "Record deleted." : "Changes saved.");
   return data as T;
 }
 
@@ -45,7 +47,11 @@ export function useAction(onDone: () => void) {
   const [error, setError] = useState<string | null>(null);
 
   async function run(path: string, body?: unknown, confirmMsg?: string): Promise<boolean> {
-    if (confirmMsg && !window.confirm(confirmMsg)) return false;
+    if (confirmMsg) {
+      const verb = path.endsWith("/cancel") ? (path.includes("purchase-orders") ? "Cancel purchase order" : "Cancel requisition")
+        : path.endsWith("/acknowledge") ? "Sign for supplies" : path.endsWith("/void") ? "Void issuance slip" : path.endsWith("/deactivate") ? "Deactivate account" : "Confirm change";
+      if (!await confirmChange(confirmMsg,verb)) return false;
+    }
     setBusy(true);
     setError(null);
     try {

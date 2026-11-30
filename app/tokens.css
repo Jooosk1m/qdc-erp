@@ -1,0 +1,33 @@
+@theme {
+  --color-ground: #f7f5ec;
+  --color-surface: #fffdf5;
+  --color-sage: #e8ede0;
+  --color-line: #c9cbb9;
+  --color-ink: #262e24;
+  --color-ink-muted: #56604e;
+  --color-shell: #213d2e;
+  --color-shell-raised: #34553e;
+  --color-shell-ink: #f6f6e8;
+  --color-shell-muted: #d1dac6;
+  --color-pick: #e4edd6;
+  --color-accent: #30583c;
+  --color-soil: #695139;
+  --color-harvest: #79500d;
+  --color-clay: #973e2e;
+  --color-info: #365e60;
+  --text-xs: .75rem; --text-xs--line-height: 1rem;
+  --text-sm: .875rem; --text-sm--line-height: 1.4rem;
+  --text-base: 1rem; --text-base--line-height: 1.5rem;
+  --text-lg: 1.125rem; --text-lg--line-height: 1.6rem;
+  --text-2xl: 1.5rem; --text-2xl--line-height: 1.85rem;
+  --text-3xl: 2rem; --text-3xl--line-height: 1.15;
+  --text-5xl: 2.75rem; --text-5xl--line-height: 1.1;
+  --font-weight-medium: 500; --font-weight-semibold: 600; --font-weight-bold: 700;
+  --spacing: .25rem;
+  --radius-md: .375rem; --radius-lg: .375rem; --radius-xl: .625rem; --radius-2xl: 1rem;
+  --shadow-sm: 0 1px 3px #302c1814;
+  --shadow-lg: 0 8px 25px #302c1824;
+  --shadow-xl: var(--shadow-lg);
+  --default-transition-duration: 180ms;
+  --default-transition-timing-function: ease-out;
+}

@@ -1,5 +1,7 @@
 "use client";
 
+import EntryForm from "../EntryForm";
+
 import { useState } from "react";
 import { api } from "@/lib/client";
 import { btnPrimary, btnSecondary, ErrorNote, input } from "@/components/ui";
@@ -65,12 +67,12 @@ export default function ItemForm({
 
   return (
     <Modal title={item ? `Edit ${item.name}` : "New item"} onClose={onClose}>
-      <form onSubmit={save} className="flex flex-col gap-5">
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <label className={label}>SKU / code
+      <EntryForm onSubmit={save} className="flex flex-col gap-5">
+        <div className="grid gap-4">
+          <label className={label}>SKU / code (required)
             <input required maxLength={50} value={sku} onChange={(e) => setSku(e.target.value)} className={input} />
           </label>
-          <label className={label}>Name
+          <label className={label}>Name (required)
             <input required maxLength={150} value={name} onChange={(e) => setName(e.target.value)} className={input} />
           </label>
         </div>
@@ -79,9 +81,9 @@ export default function ItemForm({
           <textarea rows={2} value={description} onChange={(e) => setDescription(e.target.value)} className={`${input} py-2`} />
         </label>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className="grid gap-4">
           <div>
-            <label className={label}>Category
+            <label className={label}>Category (required)
               <select
                 required={newCat === null} value={newCat === null ? categoryId : NEW}
                 onChange={(e) => (e.target.value === NEW ? setNewCat("") : (setNewCat(null), setCategoryId(e.target.value)))}
@@ -101,7 +103,7 @@ export default function ItemForm({
           </div>
 
           <div>
-            <label className={label}>Unit
+            <label className={label}>Unit (required)
               <select
                 required={newUnit === null} value={newUnit === null ? unitId : NEW}
                 onChange={(e) => (e.target.value === NEW ? setNewUnit({ name: "", abbr: "" }) : (setNewUnit(null), setUnitId(e.target.value)))}
@@ -124,11 +126,11 @@ export default function ItemForm({
 
         <fieldset className="rounded-xl bg-ground p-4">
           <legend className="px-1 text-sm font-medium">Reordering</legend>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <label className={label}>Reorder point
+          <div className="grid gap-4">
+            <label className={label}>Reorder point (required)
               <input required type="number" inputMode="decimal" min="0" step="0.01" value={reorderPoint} onChange={(e) => setReorderPoint(e.target.value)} className={input} />
             </label>
-            <label className={label}>Reorder quantity
+            <label className={label}>Reorder quantity (required)
               <input required type="number" inputMode="decimal" min="0" step="0.01" value={reorderQty} onChange={(e) => setReorderQty(e.target.value)} className={input} />
             </label>
           </div>
@@ -137,10 +139,10 @@ export default function ItemForm({
 
         {error && <ErrorNote>{error}</ErrorNote>}
         <div className="flex flex-wrap justify-end gap-3 border-t border-line pt-4">
-          <button type="button" onClick={onClose} className={btnSecondary}>Cancel</button>
+          <button data-discard type="button" onClick={onClose} className={btnSecondary}>Cancel</button>
           <button type="submit" disabled={busy} className={btnPrimary}>{busy ? "Saving…" : item ? "Save changes" : "Add item"}</button>
         </div>
-      </form>
+      </EntryForm>
     </Modal>
   );
 }
